@@ -50,6 +50,7 @@ _MODEL_CLASSES: dict[str, str] = {
     "qwen2vl-2b": "eval.models.qwen2vl.Qwen2VLRunner",
     "trocr-base": "eval.models.trocr.TrOCRRunner",
     "claude-sonnet": "eval.models.claude_runner.ClaudeRunner",
+    "layoutlmv3": "eval.models.layoutlmv3.LayoutLMv3Runner",
 }
 
 

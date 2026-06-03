@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "receipt-ocr"
 version = "0.1.0"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "anthropic",
     "transformers",
@@ -24,6 +24,7 @@ dependencies = [
     "pyyaml",
     "tqdm",
     "numpy",
+    "python-multipart>=0.0.30",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,8 @@ dev = [
     "pytest-asyncio",
     "httpx",
 ]
+ocr = ["easyocr"]
+paddleocr = ["paddleocr", "paddlepaddle"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["data", "scripts", "eval", "train", "app"]
