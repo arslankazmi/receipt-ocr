@@ -191,6 +191,85 @@
 └── docker-compose.yml</pre>
     </section>
 
+    <!-- ===== C.5 LOCAL APPS ===== -->
+    <section>
+      <h2 class="text-2xl font-bold text-white mb-2">Local Apps</h2>
+      <p class="text-gray-400 text-sm mb-6">
+        Two FastAPI single-file apps drive the benchmark loop: the
+        <strong class="text-teal-300">annotator</strong> captures ground truth from your phone
+        photos, and the <strong class="text-teal-300">comparator</strong> lets you A/B every
+        wired OCR / VLM pipeline on the same image side-by-side.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Annotator card -->
+        <div class="rounded-xl border border-gray-800 bg-gray-900/40 overflow-hidden">
+          <div class="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white">Annotator</h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                <code class="text-teal-400/80">annotator/app.py</code> &middot;
+                <code class="text-teal-400/80">localhost:7860</code>
+              </p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-emerald-900/40 text-emerald-300 border border-emerald-800">capture GT</span>
+          </div>
+          <div class="px-5 py-4 text-sm text-gray-400 space-y-3">
+            <p>
+              Drop a receipt photo in, pick a model to auto-suggest, hand-correct the JSON,
+              hit save. Result lands in <code class="text-teal-400/80">annotations.jsonl</code>.
+              Tracks which fields you corrected vs accepted — useful signal later.
+            </p>
+            <ul class="text-xs text-gray-400 space-y-1.5 list-disc list-inside marker:text-teal-400/60">
+              <li>Auto-suggest via <strong>Claude (haiku/sonnet)</strong>, <strong>OCR&rarr;LLM</strong> pipelines, or <strong>Ollama qwen3:8b</strong></li>
+              <li>Inline JSON editor with schema validation and rapidfuzz-based field-diff highlights</li>
+              <li>Tracks <code class="text-teal-400/70">_fields_corrected</code> per record for active-learning later</li>
+            </ul>
+            <div class="pt-2">
+              <code class="block bg-gray-950/60 border border-gray-800 rounded px-3 py-2 text-xs text-teal-400/90">uv run uvicorn annotator.app:app --port 7860</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparator card -->
+        <div class="rounded-xl border border-gray-800 bg-gray-900/40 overflow-hidden">
+          <div class="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white">Comparator</h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                <code class="text-teal-400/80">comparator/app.py</code> &middot;
+                <code class="text-teal-400/80">localhost:7861</code>
+              </p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-teal-900/40 text-teal-300 border border-teal-800">A/B models</span>
+          </div>
+          <div class="px-5 py-4 text-sm text-gray-400 space-y-3">
+            <p>
+              Pick any subset of the 15 wired models, drop in an image, stream results as each
+              runner finishes (SSE). Each card has four toggle-views — Receipt JSON, Markdown
+              (clean &amp; raw), HTML, and the layout-detection JSON when the model emits one —
+              rendered in sandboxed iframes.
+            </p>
+            <ul class="text-xs text-gray-400 space-y-1.5 list-disc list-inside marker:text-teal-400/60">
+              <li>15 model_ids covering raw OCR, OCR&rarr;LLM, VLM image&rarr;JSON, layout pipelines, finetuned Donut/LayoutLMv3</li>
+              <li>Markdown-output models (PaddleOCR-VL, Nanonets, PP-StructureV3) auto-augmented with Haiku to also yield a Receipt JSON view</li>
+              <li>Per-model latency, error capture, and a slide-out log drawer tailing <code class="text-teal-400/70">/tmp/comparator.log</code></li>
+              <li>Backed by the same <code class="text-teal-400/70">_run_one_model()</code> the benchmark harness uses</li>
+            </ul>
+            <div class="pt-2">
+              <code class="block bg-gray-950/60 border border-gray-800 rounded px-3 py-2 text-xs text-teal-400/90">uv run uvicorn comparator.app:app --port 7861</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-xs text-gray-500 mt-4">
+        Together these closed the eval loop: capture GT in the annotator &rarr; compare candidates
+        in the comparator &rarr; run the same models in batch through <code class="text-teal-400/80">eval/benchmark.py</code>
+        &rarr; the results table below.
+      </p>
+    </section>
+
     <!-- ===== D. EVAL RESULTS TABLE ===== -->
     <section>
       <div class="flex items-baseline justify-between flex-wrap gap-2 mb-1">
