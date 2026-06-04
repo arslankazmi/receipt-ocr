@@ -8,6 +8,7 @@ Pipeline:
 """
 from __future__ import annotations
 
+import gc
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,6 +19,19 @@ from eval.models.base import ModelRunner
 
 if TYPE_CHECKING:
     pass
+
+
+def _free_mps() -> None:
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        elif torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+
 
 _HF_MODEL = "jinhybr/OCR-LayoutLMv3"
 
@@ -223,3 +237,8 @@ class LayoutLMv3Runner(ModelRunner):
 
         except Exception:
             return empty
+
+    def unload(self) -> None:
+        del self._model, self._processor
+        self._model = self._processor = None
+        _free_mps()

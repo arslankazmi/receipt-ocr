@@ -6,6 +6,7 @@ Requires ~4GB RAM/VRAM. On CPU it will be slow but will run.
 """
 from __future__ import annotations
 
+import gc
 import json
 import re
 import sys
@@ -17,6 +18,18 @@ from eval.models.base import ModelRunner
 
 _HF_MODEL = "Qwen/Qwen2-VL-2B-Instruct"
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def _free_mps() -> None:
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        elif torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
 
 
 def _load_schema() -> dict:
@@ -129,3 +142,10 @@ class Qwen2VLRunner(ModelRunner):
             return json.loads(cleaned)
         except json.JSONDecodeError:
             return {}
+
+    def unload(self) -> None:
+        del self._model, self._processor
+        self._model = self._processor = None
+        self._device = None
+        self._schema_json = None
+        _free_mps()

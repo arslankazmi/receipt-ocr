@@ -12,3 +12,7 @@ class ModelRunner(ABC):
 
     def batch_extract(self, images: list[Image.Image]) -> list[dict]:
         return [self.extract(img) for img in images]
+
+    def unload(self) -> None:
+        """Free model weights from memory. Default: no-op. Override on heavy runners."""
+        pass
