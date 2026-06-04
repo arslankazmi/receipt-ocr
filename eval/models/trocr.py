@@ -10,6 +10,7 @@ store.name and total attempted via simple regex parsing of the text.
 """
 from __future__ import annotations
 
+import gc
 import re
 
 from PIL import Image
@@ -17,6 +18,18 @@ from PIL import Image
 from eval.models.base import ModelRunner
 
 _HF_MODEL = "microsoft/trocr-base-printed"
+
+
+def _free_mps() -> None:
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        elif torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
 
 
 def _extract_total(text: str) -> float | None:
@@ -121,3 +134,9 @@ class TrOCRRunner(ModelRunner):
             result["total"] = total
 
         return result
+
+    def unload(self) -> None:
+        del self._model, self._processor
+        self._model = self._processor = None
+        self._device = None
+        _free_mps()

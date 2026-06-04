@@ -208,15 +208,24 @@ def build_dataset(
     annotations_path: Path,
     images_dir: Path,
     limit: int | None,
+    indices: Path | None = None,
 ) -> list[dict]:
     """Read JSONL, run OCR + labelling, return list of example dicts."""
     import easyocr
+
+    # Load optional index filter
+    keep: set[int] | None = None
+    if indices is not None and indices.is_file():
+        with indices.open() as f:
+            keep = set(json.load(f))
+        print(f"[indices] filtering to {len(keep)} record indices from {indices}")
 
     print("[init] Loading EasyOCR reader (first call downloads models)…")
     reader = easyocr.Reader(["en"], gpu=False, verbose=False)
 
     examples: list[dict] = []
     skipped = 0
+    record_idx = 0  # 0-based index across non-empty lines
 
     with open(annotations_path) as fh:
         for lineno, line in enumerate(fh, 1):
@@ -230,6 +239,11 @@ def build_dataset(
             except json.JSONDecodeError as exc:
                 print(f"  [WARN] line {lineno}: JSON parse error — {exc}", file=sys.stderr)
                 skipped += 1
+                record_idx += 1
+                continue
+
+            if keep is not None and record_idx not in keep:
+                record_idx += 1
                 continue
 
             result = process_record(record, images_dir, reader)
@@ -238,6 +252,7 @@ def build_dataset(
             else:
                 examples.append(result)
                 print(f"  [{len(examples)}] {result['image_path']}  ({len(result['words'])} words)")
+            record_idx += 1
 
     print(f"\n[done] {len(examples)} examples processed, {skipped} skipped.")
     return examples
@@ -311,6 +326,13 @@ def parse_args() -> argparse.Namespace:
         metavar="N",
         help="Process at most N records (useful for testing).",
     )
+    parser.add_argument(
+        "--indices",
+        type=Path,
+        default=None,
+        help="Path to a JSON file containing a list of integer record indices. "
+             "Only records at these positions in --annotations are processed.",
+    )
     return parser.parse_args()
 
 
@@ -325,7 +347,7 @@ def main() -> None:
         )
         sys.exit(1)
 
-    examples = build_dataset(args.annotations, args.images_dir, args.limit)
+    examples = build_dataset(args.annotations, args.images_dir, args.limit, args.indices)
 
     if not examples:
         print("[ERROR] No examples produced. Check annotations and image paths.", file=sys.stderr)

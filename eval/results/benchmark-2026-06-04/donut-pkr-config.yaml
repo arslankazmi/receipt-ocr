@@ -1,0 +1,23 @@
+storage:
+  backend: local
+  bucket: my-receipts
+  prefix: ""
+  local_base: ""
+
+data:
+  annotations: "/Users/akazmi/Documents/arslan/arslan-projects/receipt-ocr/eval/results/benchmark-2026-06-04/datasets/donut-pkr/annotations.jsonl"
+  images_dir: "/Users/akazmi/Documents/arslan/arslan-projects/sandbox/datasets/receipts-grocery/my-receipts/annotated"
+  val_ratio: 0.13
+  seed: 42
+
+model:
+  base: naver-clova-ix/donut-base-finetuned-cord-v2
+  path: "/Users/akazmi/Documents/arslan/arslan-projects/receipt-ocr/eval/results/benchmark-2026-06-04/checkpoints/donut-pkr"
+
+train:
+  epochs: 5
+  batch_size: 1
+  lr: 5.0e-5
+  max_length: 512
+  lora_r: 8
+  lora_alpha: 16

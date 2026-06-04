@@ -10,6 +10,7 @@ This runner remaps that to our schema format.
 """
 from __future__ import annotations
 
+import gc
 import json
 import re
 from typing import TYPE_CHECKING
@@ -20,6 +21,19 @@ from eval.models.base import ModelRunner
 
 if TYPE_CHECKING:
     pass
+
+
+def _free_mps() -> None:
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        elif torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+
 
 _HF_MODEL = "naver-clova-ix/donut-base-finetuned-cord-v2"
 _TASK_PROMPT = "<s_cord-v2>"
@@ -125,8 +139,17 @@ class DonutCordRunner(ModelRunner):
                 "total": _parse_number(menu_item.get("price")),
             })
 
-        sub_total = cord.get("sub_total") or {}
-        total_block = cord.get("total") or {}
+        # CORD sometimes returns a list (multiple subtotal/total rows — subtotal + tax + service)
+        # rather than a single dict. Coerce to dict by taking the first entry.
+        def _as_dict(v) -> dict:
+            if isinstance(v, dict):
+                return v
+            if isinstance(v, list) and v and isinstance(v[0], dict):
+                return v[0]
+            return {}
+
+        sub_total = _as_dict(cord.get("sub_total"))
+        total_block = _as_dict(cord.get("total"))
 
         store_name = sub_total.get("storenm") or ""
         total_val = _parse_number(total_block.get("total_price"))
@@ -179,3 +202,9 @@ class DonutCordRunner(ModelRunner):
 
         cord_data = self._decode_cord_json(raw_sequence)
         return self._remap(cord_data)
+
+    def unload(self) -> None:
+        del self._model, self._processor
+        self._model = self._processor = None
+        self._device = None
+        _free_mps()

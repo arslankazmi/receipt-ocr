@@ -1,0 +1,26 @@
+storage:
+  backend: local
+  bucket: my-receipts
+  prefix: ""
+  local_base: ""
+
+data:
+  annotations: "/Users/akazmi/Documents/arslan/arslan-projects/receipt-ocr/eval/results/benchmark-2026-06-04/datasets/donut-pkr/annotations.jsonl"
+  images_dir: "/Users/akazmi/Documents/arslan/arslan-projects/sandbox/datasets/receipts-grocery/my-receipts/annotated"
+  val_ratio: 0.13
+  seed: 42
+
+model:
+  base: naver-clova-ix/donut-base-finetuned-cord-v2
+  path: "/Users/akazmi/Documents/arslan/arslan-projects/receipt-ocr/eval/results/benchmark-2026-06-04/checkpoints/donut-pkr-v2"
+
+train:
+  epochs: 15
+  batch_size: 1
+  lr: 1.0e-4
+  max_length: 768
+  lora_r: 16
+  lora_alpha: 32
+  # Decoder is BART-style → target q_proj/k_proj/v_proj/out_proj (decoder).
+  # Encoder is Swin → matches query/value too, but decoder LoRA is what we need.
+  target_modules: [q_proj, k_proj, v_proj, out_proj, query, value]

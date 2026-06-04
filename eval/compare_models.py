@@ -51,6 +51,13 @@ _MODEL_CLASSES: dict[str, str] = {
     "trocr-base": "eval.models.trocr.TrOCRRunner",
     "claude-sonnet": "eval.models.claude_runner.ClaudeRunner",
     "layoutlmv3": "eval.models.layoutlmv3.LayoutLMv3Runner",
+    "easyocr": "eval.models.easyocr_runner.EasyOCRRunner",
+    "paddleocr": "eval.models.paddleocr_runner.PaddleOCRRunner",
+    "nanonets-ocr-s": "eval.models.nanonets_runner.NanonetsRunner",
+    "paddleocr-vl": "eval.models.paddleocr_vl_runner.PaddleOCRVLRunner",
+    "paddleocr-structure": "eval.models.paddleocr_structure_runner.PPStructureV3Runner",
+    "donut-pkr":           "eval.models.donut_pkr_runner.DonutPkrRunner",
+    "layoutlmv3-pkr":      "eval.models.layoutlmv3_pkr_runner.LayoutLMv3PkrRunner",
 }
 
 

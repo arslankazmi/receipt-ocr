@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>receipt-ocr — VLM-powered receipt extraction</title>
-  <meta name="description" content="VLM-powered receipt OCR pipeline: multi-model eval (Donut-CORD 0.76 F1), Donut finetune, FastAPI, WebDataset shards. Scales from 200 images to 550 GB.">
-  <meta property="og:title" content="receipt-ocr — VLM Receipt Extraction Pipeline">
-  <meta property="og:description" content="Multi-model receipt OCR: Donut-CORD 0.76 F1 baseline, scalable to 550 GB. Open source.">
+  <meta name="description" content="Receipt OCR benchmark: 11 models on 19 PKR receipts. Claude Haiku 0.614 F1 best; PaddleOCR→Ollama 0.494 best local. Donut finetune experiment + honest failure analysis.">
+  <meta property="og:title" content="receipt-ocr — 11-model benchmark on PKR receipts">
+  <meta property="og:description" content="Claude Haiku 0.614 F1 leads on 19 PKR grocery receipts; PaddleOCR→Ollama 0.494 best fully-local. Plus Donut LoRA finetune findings.">
   <meta property="og:url" content="https://arslankazmi.github.io/receipt-ocr/">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -193,67 +193,189 @@
 
     <!-- ===== D. EVAL RESULTS TABLE ===== -->
     <section>
-      <h2 class="text-2xl font-bold text-white mb-2">Eval Results</h2>
-      <p class="text-gray-500 text-sm mb-4">
-        donut-cord on 20 CORD val images (2026-05-19).
-        Run <code class="bg-gray-800 text-teal-400 px-1.5 py-0.5 rounded">python eval/compare_models.py</code> to regenerate.
+      <div class="flex items-baseline justify-between flex-wrap gap-2 mb-1">
+        <h2 class="text-2xl font-bold text-white">Benchmark — 19 PKR Receipts</h2>
+        <span class="text-xs text-gray-500 tabular-nums">run 2026-06-04 &middot; MPS (Apple Silicon)</span>
+      </div>
+      <p class="text-gray-400 text-sm mb-5">
+        Held-out evaluation of 11 OCR / VLM pipelines on a personal dataset of 19 grocery-and-pharmacy
+        receipts captured in Lahore, PK (PKR currency). The annotator captures ground truth — store,
+        date, line items with qty &amp; total, currency, and overall total — and the benchmark scores
+        each model against it via fuzzy field matching (rapidfuzz &geq;80) and bipartite item matching
+        (name &geq;70 + total &plusmn;2%).
       </p>
-      <div class="overflow-x-auto rounded-xl border border-gray-800">
+
+      <!-- Highlights strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <div class="rounded-lg border border-emerald-900/50 bg-emerald-950/30 p-4">
+          <div class="text-xs text-emerald-400 uppercase tracking-wide mb-1">Best Overall F1</div>
+          <div class="text-2xl font-bold text-emerald-300 tabular-nums">0.614</div>
+          <div class="text-xs text-gray-400 mt-1">Claude Haiku &middot; image &rarr; JSON</div>
+        </div>
+        <div class="rounded-lg border border-teal-900/50 bg-teal-950/30 p-4">
+          <div class="text-xs text-teal-400 uppercase tracking-wide mb-1">Best Local Stack</div>
+          <div class="text-2xl font-bold text-teal-300 tabular-nums">0.494</div>
+          <div class="text-xs text-gray-400 mt-1">PaddleOCR &rarr; Ollama qwen3:8b</div>
+        </div>
+        <div class="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
+          <div class="text-xs text-gray-400 uppercase tracking-wide mb-1">Fastest Local</div>
+          <div class="text-2xl font-bold text-gray-200 tabular-nums">5s</div>
+          <div class="text-xs text-gray-400 mt-1">EasyOCR raw &middot; p50 latency</div>
+        </div>
+      </div>
+
+      <!-- Main results table -->
+      <div class="overflow-x-auto rounded-xl border border-gray-800 mb-3">
         <table class="w-full text-sm">
           <thead>
             <tr class="bg-gray-900 text-gray-400 text-left">
-              <th class="px-5 py-3 font-semibold">Field</th>
-              <th class="px-5 py-3 font-semibold text-right">Precision</th>
-              <th class="px-5 py-3 font-semibold text-right">Recall</th>
-              <th class="px-5 py-3 font-semibold text-right">F1</th>
+              <th class="px-4 py-3 font-semibold">Model</th>
+              <th class="px-4 py-3 font-semibold text-right">n</th>
+              <th class="px-4 py-3 font-semibold text-right">Store</th>
+              <th class="px-4 py-3 font-semibold text-right">Total</th>
+              <th class="px-4 py-3 font-semibold text-right">Items F1</th>
+              <th class="px-4 py-3 font-semibold text-right">Overall F1</th>
+              <th class="px-4 py-3 font-semibold text-right">p50</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-800">
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">store_name</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.00</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.00</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.00</td>
+              <td class="px-4 py-2.5 text-gray-200">Claude Haiku (image)</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.72</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.61</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.35</td>
+              <td class="px-4 py-2.5 text-right font-bold text-emerald-400 tabular-nums">0.614</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">34s</td>
             </tr>
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">total</td>
-              <td class="px-5 py-3 text-right text-gray-500">1.00</td>
-              <td class="px-5 py-3 text-right text-gray-500">1.00</td>
-              <td class="px-5 py-3 text-right text-gray-500">1.00</td>
+              <td class="px-4 py-2.5 text-gray-200">PaddleOCR &rarr; Ollama (qwen3:8b)</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.53</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.63</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.31</td>
+              <td class="px-4 py-2.5 text-right font-bold text-teal-400 tabular-nums">0.494</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">62s</td>
             </tr>
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">item_count</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.95</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.95</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.95</td>
+              <td class="px-4 py-2.5 text-gray-200">EasyOCR &rarr; Ollama (qwen3:8b)</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.53</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.26</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.17</td>
+              <td class="px-4 py-2.5 text-right font-bold text-teal-400 tabular-nums">0.391</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">12s</td>
             </tr>
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">item_name</td>
-              <td class="px-5 py-3 text-right text-gray-500">1.00</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.97</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.97</td>
+              <td class="px-4 py-2.5 text-gray-200">PaddleOCR &rarr; Claude Haiku</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.37</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.37</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.21</td>
+              <td class="px-4 py-2.5 text-right font-bold text-teal-400 tabular-nums">0.326</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">75s</td>
             </tr>
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">item_total</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.95</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.92</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.93</td>
+              <td class="px-4 py-2.5 text-gray-200">EasyOCR &rarr; Claude Haiku</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.26</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.11</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right font-bold text-amber-400 tabular-nums">0.189</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">49s</td>
             </tr>
             <tr class="hover:bg-gray-900/50 transition">
-              <td class="px-5 py-3 text-gray-300">item_qty</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.90</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.90</td>
-              <td class="px-5 py-3 text-right text-gray-500">0.90</td>
+              <td class="px-4 py-2.5 text-gray-200">EasyOCR (raw text)</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right font-bold text-gray-500 tabular-nums">0.000</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">5s</td>
             </tr>
-            <tr class="bg-gray-900/80">
-              <td class="px-5 py-3 font-bold text-teal-400">overall</td>
-              <td class="px-5 py-3 text-right text-gray-500">—</td>
-              <td class="px-5 py-3 text-right text-gray-500">—</td>
-              <td class="px-5 py-3 text-right font-bold text-teal-400">0.76</td>
+            <tr class="hover:bg-gray-900/50 transition">
+              <td class="px-4 py-2.5 text-gray-200">PaddleOCR (raw text)</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right font-bold text-gray-500 tabular-nums">0.000</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">17s</td>
+            </tr>
+            <tr class="hover:bg-gray-900/50 transition">
+              <td class="px-4 py-2.5 text-gray-200">PP-StructureV3</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">19</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">0.00</td>
+              <td class="px-4 py-2.5 text-right font-bold text-gray-500 tabular-nums">0.000</td>
+              <td class="px-4 py-2.5 text-right text-gray-500 tabular-nums">120s</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p class="text-xs text-gray-500 mb-8">
+        Raw-OCR rows score 0 by design — they emit text not structured JSON, so the field-level
+        scorer has nothing to match. Their value comes when piped into an LLM (rows 2-5 above).
+        <code class="text-teal-400/80">claude-sonnet</code>, <code class="text-teal-400/80">nanonets-ocr-s</code>,
+        and <code class="text-teal-400/80">qwen2vl-2b</code> are omitted: incomplete runs (2/19) or
+        dependency / latency blockers.
+      </p>
+
+      <!-- Donut finetune experiment -->
+      <div class="rounded-xl border border-gray-800 bg-gray-900/40 p-5 mb-3">
+        <h3 class="text-lg font-bold text-white mb-1">Donut finetune experiment</h3>
+        <p class="text-sm text-gray-400 mb-4">
+          LoRA finetune of <code class="text-teal-400/80">naver-clova-ix/donut-base-finetuned-cord-v2</code>
+          on 14 PKR train receipts (4 held out). Two attempts; neither converged on JSON output —
+          honest result.
+        </p>
+        <div class="overflow-x-auto rounded-lg border border-gray-800">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-gray-900 text-gray-400 text-left">
+                <th class="px-4 py-3 font-semibold">Run</th>
+                <th class="px-4 py-3 font-semibold">LoRA targets</th>
+                <th class="px-4 py-3 font-semibold text-right">Trainable</th>
+                <th class="px-4 py-3 font-semibold text-right">Epochs</th>
+                <th class="px-4 py-3 font-semibold text-right">Val loss</th>
+                <th class="px-4 py-3 font-semibold">Output</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              <tr>
+                <td class="px-4 py-2.5 text-gray-300">v1</td>
+                <td class="px-4 py-2.5 text-gray-400"><code class="text-xs text-teal-400/70">[query, value]</code> (encoder only)</td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">319K (0.16%)</td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">5</td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">8.08&rarr;7.93</td>
+                <td class="px-4 py-2.5 text-amber-400/80 font-mono text-xs">"modulmodulmodul…"</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 text-gray-300">v2</td>
+                <td class="px-4 py-2.5 text-gray-400"><code class="text-xs text-teal-400/70">[q_proj,k_proj,v_proj,out_proj,query,value]</code></td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">1.69M (0.83%)</td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">15</td>
+                <td class="px-4 py-2.5 text-right text-gray-400 tabular-nums">6.13&rarr;2.42</td>
+                <td class="px-4 py-2.5 text-emerald-400/80 font-mono text-xs">"Sales Invoice Serveild Pharmacy…"</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-gray-500 mt-3">
+          <span class="text-emerald-400/80 font-semibold">Key insight:</span>
+          Donut's decoder uses BART-style module names (<code class="text-teal-400/70">q_proj</code> etc.),
+          not <code class="text-teal-400/70">query</code> — v1's LoRA was applied to the encoder only,
+          so the decoder couldn't learn JSON generation. v2 wires the decoder LoRA correctly and the
+          model starts reading the receipts, but 14 examples is below the floor needed for schema
+          output. Estimate &geq;100 receipts before a Donut LoRA pays off.
+        </p>
+      </div>
+
+      <p class="text-xs text-gray-500">
+        Reproduce: <code class="bg-gray-800 text-teal-400 px-1.5 py-0.5 rounded">uv run python eval/benchmark.py --quick</code>.
+        Raw data: <code class="text-teal-400/80">eval/results/benchmark-2026-06-04/</code>.
+      </p>
     </section>
 
     <!-- ===== E. LIVE DEMO FORM ===== -->

@@ -34,7 +34,7 @@ dev = [
     "httpx",
 ]
 ocr = ["easyocr"]
-paddleocr = ["paddleocr", "paddlepaddle"]
+paddleocr = ["paddleocr>=3.0,<4", "paddlepaddle>=3.0", "paddlex[ocr]>=3.4,<4"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["data", "scripts", "eval", "train", "app"]

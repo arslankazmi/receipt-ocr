@@ -1,0 +1,72 @@
+{
+  "per_receipt": [
+    {
+      "latency": 8.890389919281006,
+      "store_match": false,
+      "branch_match": false,
+      "date_exact": false,
+      "currency_exact": false,
+      "total_within": false,
+      "items_recall": 0.0,
+      "items_precision": 0.0,
+      "items_f1": 0.0,
+      "n_items_pred": 0,
+      "n_items_gt": 4,
+      "_matched_pairs": []
+    },
+    {
+      "latency": 7.43988299369812,
+      "store_match": false,
+      "branch_match": true,
+      "date_exact": false,
+      "currency_exact": false,
+      "total_within": false,
+      "items_recall": 0.0,
+      "items_precision": 0.0,
+      "items_f1": 0.0,
+      "n_items_pred": 0,
+      "n_items_gt": 2,
+      "_matched_pairs": []
+    },
+    {
+      "latency": 7.397521257400513,
+      "store_match": false,
+      "branch_match": false,
+      "date_exact": false,
+      "currency_exact": false,
+      "total_within": false,
+      "items_recall": 0.0,
+      "items_precision": 0.0,
+      "items_f1": 0.0,
+      "n_items_pred": 0,
+      "n_items_gt": 1,
+      "_matched_pairs": []
+    },
+    {
+      "latency": 7.471304178237915,
+      "store_match": false,
+      "branch_match": false,
+      "date_exact": false,
+      "currency_exact": false,
+      "total_within": false,
+      "items_recall": 0.0,
+      "items_precision": 0.0,
+      "items_f1": 0.0,
+      "n_items_pred": 0,
+      "n_items_gt": 1,
+      "_matched_pairs": []
+    }
+  ],
+  "aggregate": {
+    "store_match_rate": 0.0,
+    "branch_match_rate": 0.25,
+    "date_exact_rate": 0.0,
+    "currency_exact_rate": 0.0,
+    "total_within_rate": 0.0,
+    "items_recall_mean": 0.0,
+    "items_precision_mean": 0.0,
+    "items_f1_mean": 0.0,
+    "overall_f1": 0.0,
+    "n": 4
+  }
+}
