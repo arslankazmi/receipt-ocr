@@ -13,6 +13,9 @@ dist/
 *.safetensors
 eval/results.json
 data/shards/
+data/batch_runs/
+data/receipts.db
+data/receipts.db-journal
 .DS_Store
 .pytest_cache/
 *.pyc
