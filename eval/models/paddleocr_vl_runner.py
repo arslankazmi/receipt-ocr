@@ -85,7 +85,7 @@ class PaddleOCRVLRunner(ModelRunner):
             return
         from paddleocr import PaddleOCRVL
         import os
-        version = os.environ.get("PADDLEOCR_VL_VERSION", "v1.5")
+        version = os.environ.get("PADDLEOCR_VL_VERSION", "v1.6")
         try:
             self._pipeline = PaddleOCRVL(pipeline_version=version)
         except Exception as exc:

@@ -8,15 +8,25 @@
   <meta property="og:title" content="receipt-ocr — 11-model benchmark on PKR receipts">
   <meta property="og:description" content="Claude Haiku 0.614 F1 leads on 19 PKR grocery receipts; PaddleOCR→Ollama 0.494 best fully-local. Plus Donut LoRA finetune findings.">
   <meta property="og:url" content="https://arslankazmi.github.io/receipt-ocr/">
+  <!-- Shared design tokens from the ak-design catalog theme (resolved by the Tailwind remap below). -->
+  <link rel="stylesheet" href="https://arslankazmi.github.io/ak-design/dist/catalog.css?v=1" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    // Re-skinned onto ak-design: map the Tailwind scales this page uses onto the catalog
+    // tokens (from dist/catalog.css) so the page adopts the shared identity. teal/emerald
+    // (receipt-ocr's accent) -> catalog teal accent; gray scale -> catalog surfaces/text.
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
-            teal: { 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488' },
-            emerald: { 400: '#34d399', 500: '#10b981' },
+            teal:    { 300: 'var(--accent-2)', 400: 'var(--accent-2)', 500: 'var(--accent)', 600: 'var(--accent)' },
+            emerald: { 400: 'var(--accent-2)', 500: 'var(--accent)', 800: 'var(--border-strong)' },
+            gray: {
+              200: 'var(--text)',  300: 'var(--text)',     400: 'var(--text-dim)', 500: 'var(--text-faint)',
+              700: 'var(--border-strong)', 800: 'var(--border)', 900: 'var(--bg-2)', 950: 'var(--bg)',
+            },
           }
         }
       }
@@ -24,6 +34,7 @@
   </script>
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
+    h1, h2, h3, h4 { font-family: 'Sora', system-ui, sans-serif; }  /* catalog heading font */
     .syntax-key    { color: #2dd4bf; }
     .syntax-string { color: #34d399; }
     .syntax-number { color: #fb923c; }
@@ -195,10 +206,12 @@
     <section>
       <h2 class="text-2xl font-bold text-white mb-2">Local Apps</h2>
       <p class="text-gray-400 text-sm mb-6">
-        Two FastAPI single-file apps drive the benchmark loop: the
-        <strong class="text-teal-300">annotator</strong> captures ground truth from your phone
-        photos, and the <strong class="text-teal-300">comparator</strong> lets you A/B every
-        wired OCR / VLM pipeline on the same image side-by-side.
+        Three FastAPI single-file apps drive the loop: the
+        <strong class="text-teal-300">annotator</strong> captures ground truth from phone photos,
+        the <strong class="text-teal-300">comparator</strong> A/B's every wired OCR / VLM pipeline
+        on the same image, and the <strong class="text-teal-300">batch runner</strong> processes
+        a folder of receipts end-to-end through a chosen pipeline and persists results to
+        JSONL + SQLite for downstream tools.
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -283,12 +296,60 @@
             </div>
           </div>
         </div>
+
+        <!-- Batch Runner card -->
+        <div class="rounded-xl border border-gray-800 bg-gray-900/40 overflow-hidden md:col-span-2">
+          <a href="img/batch_runner.png" target="_blank" rel="noopener" class="block group" title="Open full-resolution screenshot">
+            <div class="relative aspect-[32/9] bg-gray-950 overflow-hidden border-b border-gray-800">
+              <img src="img/batch_runner.png"
+                   alt="Batch Runner UI — drop zone + queue, live result viewer with Receipt JSON, run history sidebar"
+                   loading="lazy"
+                   class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform" />
+              <span class="absolute top-2 right-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/60 text-gray-300 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition">
+                click to enlarge
+              </span>
+            </div>
+          </a>
+          <div class="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white">Batch Runner</h3>
+              <p class="text-xs text-gray-500 mt-0.5">
+                <code class="text-teal-400/80">batch_runner/app.py</code> &middot;
+                <code class="text-teal-400/80">localhost:7862</code> &middot;
+                also a CLI: <code class="text-teal-400/80">python -m pipeline …</code>
+              </p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full bg-purple-900/40 text-purple-300 border border-purple-800">production pipeline</span>
+          </div>
+          <div class="px-5 py-4 text-sm text-gray-400 space-y-3">
+            <p>
+              Drop a folder of phone receipts, pick a pipeline (PaddleOCR-VL v1.6 → Haiku, Claude
+              Haiku image→JSON, EasyOCR → Ollama, …), watch each one finish as Receipt JSON, then
+              query everything from SQLite. Designed as a paperless-ngx external tool and as the
+              backing data source for a separate expense tracker — both consume the same
+              <code class="text-teal-400/70">data/batch_runs/*/results.jsonl</code> + <code class="text-teal-400/70">data/receipts.db</code> contract.
+            </p>
+            <ul class="text-xs text-gray-400 space-y-1.5 list-disc list-inside marker:text-teal-400/60">
+              <li><strong>PaddleOCR-VL v1.6</strong> wired as the headline pipeline (markdown + Haiku-augmented JSON)</li>
+              <li>7 pipelines today; composable stage chains queued as a follow-up</li>
+              <li>Per-image SSE streaming, queue with status badges, click any row to see Receipt JSON / Markdown / raw payload</li>
+              <li>Every batch lands on disk: <code class="text-teal-400/70">manifest.json</code>, <code class="text-teal-400/70">results.jsonl</code>, <code class="text-teal-400/70">errors.jsonl</code>, <code class="text-teal-400/70">summary.csv</code>, plus symlinks to the original images</li>
+              <li>SQLite is a derived index — delete <code class="text-teal-400/70">receipts.db</code> and <code class="text-teal-400/70">python -m pipeline reindex</code> rebuilds it</li>
+            </ul>
+            <div class="pt-2 space-y-2">
+              <code class="block bg-gray-950/60 border border-gray-800 rounded px-3 py-2 text-xs text-teal-400/90">uv run python batch_runner/app.py --port 7862</code>
+              <code class="block bg-gray-950/60 border border-gray-800 rounded px-3 py-2 text-xs text-teal-400/90">uv run python -m pipeline run --pipeline paddleocr-vl --input ./receipts/ --output data/batch_runs/</code>
+              <code class="block bg-gray-950/60 border border-gray-800 rounded px-3 py-2 text-xs text-teal-400/90"># paperless-ngx external-tool signature: single image → JSON on stdout
+uv run python -m pipeline run --pipeline paddleocr-vl --input ./one.jpg --output -</code>
+            </div>
+          </div>
+        </div>
       </div>
 
       <p class="text-xs text-gray-500 mt-4">
-        Together these closed the eval loop: capture GT in the annotator &rarr; compare candidates
-        in the comparator &rarr; run the same models in batch through <code class="text-teal-400/80">eval/benchmark.py</code>
-        &rarr; the results table below.
+        These close the loop: capture GT in the annotator &rarr; compare candidate models in the
+        comparator &rarr; run the chosen pipeline in batch through the runner / CLI &rarr;
+        SQLite + JSONL persistence ready for downstream tools.
       </p>
     </section>
 
@@ -602,7 +663,8 @@ uvicorn app.main:app   <span class="text-gray-600"># starts on localhost:8000</s
   <footer class="text-center text-gray-500 text-sm py-8 border-t border-gray-800 mt-12">
     Built by <a href="https://github.com/arslankazmi" class="text-emerald-400 hover:underline">Arslan Kazmi</a> &middot;
     <a href="https://github.com/arslankazmi/receipt-ocr" class="text-emerald-400 hover:underline">GitHub</a> &middot;
-    Dataset: <a href="https://huggingface.co/datasets/naver-clova-ix/cord-v2" class="text-emerald-400 hover:underline">CORD CC-BY-4.0</a>
+    Dataset: <a href="https://huggingface.co/datasets/naver-clova-ix/cord-v2" class="text-emerald-400 hover:underline">CORD CC-BY-4.0</a> &middot;
+    <a href="https://arslankazmi.github.io/portfolio/" class="text-emerald-400 hover:underline">↩ Catalog</a>
   </footer>
 
   <!-- ===== JAVASCRIPT ===== -->
